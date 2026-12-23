@@ -45,6 +45,12 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 WEB_DIR = Path(__file__).resolve().parent
 STATIC_DIR = WEB_DIR / "static"
+STATIC_ASSETS: Dict[str, Tuple[Path, str]] = {
+    "app.js": (STATIC_DIR / "app.js", "application/javascript; charset=utf-8"),
+    "style.css": (STATIC_DIR / "style.css", "text/css; charset=utf-8"),
+    "index.html": (STATIC_DIR / "index.html", "text/html; charset=utf-8"),
+    "login.html": (STATIC_DIR / "login.html", "text/html; charset=utf-8"),
+}
 CHECKPOINTS_DIR = ROOT / "checkpoints"
 TEMPLATE_PDF_PATH = ROOT / "data" / "templates" / "goodnotes_a4_wide_ruled.pdf"
 
@@ -1728,16 +1734,18 @@ def make_handler(manager: ModelManager, auth: AuthManager):
             self.end_headers()
             self.wfile.write(body)
 
-        def _send_file(self, file_path: Path) -> None:
+        def _send_file(self, file_path: Path, content_type: Optional[str] = None) -> None:
             if not file_path.exists() or not file_path.is_file():
                 self._send_json({"error": "Not found"}, status=404)
                 return
             data = file_path.read_bytes()
-            ctype, _ = mimetypes.guess_type(str(file_path))
+            ctype = content_type
             if not ctype:
-                ctype = "application/octet-stream"
-            if ctype.startswith("text/") or ctype in ("application/javascript", "application/json"):
-                ctype = f"{ctype}; charset=utf-8"
+                ctype, _ = mimetypes.guess_type(str(file_path))
+                if not ctype:
+                    ctype = "application/octet-stream"
+                if ctype.startswith("text/") or ctype in ("application/javascript", "application/json"):
+                    ctype = f"{ctype}; charset=utf-8"
             self.send_response(200)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(data)))
@@ -1833,11 +1841,12 @@ def make_handler(manager: ModelManager, auth: AuthManager):
                 if not self._require_auth(redirect_login=False):
                     return
                 rel = path[len("/static/"):]
-                target = (STATIC_DIR / rel).resolve()
-                if not str(target).startswith(str(STATIC_DIR.resolve())):
-                    self._send_json({"error": "Forbidden"}, status=403)
+                asset = STATIC_ASSETS.get(rel)
+                if asset is None:
+                    self._send_json({"error": "Not found"}, status=404)
                     return
-                self._send_file(target)
+                asset_path, asset_ctype = asset
+                self._send_file(asset_path, content_type=asset_ctype)
                 return
 
             if path == "/api/checkpoints":
