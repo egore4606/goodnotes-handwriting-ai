@@ -23,6 +23,13 @@ class TestStudioCore(unittest.TestCase):
         self.assertEqual(default_id, "v10_compact/best_ema")
         self.assertTrue((server.CHECKPOINTS_DIR / "ctc_reranker" / "best.pt").is_file())
 
+    def test_static_assets_allowlist_blocks_traversal(self) -> None:
+        self.assertIn("app.js", server.STATIC_ASSETS)
+        self.assertIn("style.css", server.STATIC_ASSETS)
+        self.assertNotIn("../server.py", server.STATIC_ASSETS)
+        for asset_path, _ctype in server.STATIC_ASSETS.values():
+            self.assertTrue(asset_path.is_file())
+
     def test_no_personal_style_primes_bundled(self) -> None:
         self.assertFalse((server.CHECKPOINTS_DIR / "style_primes.json").exists())
         server._PRIMES_CACHE = None
