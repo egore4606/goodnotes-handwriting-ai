@@ -1,0 +1,45 @@
+name: Bug report
+description: Report reproducible incorrect behavior without sharing personal notebooks or credentials
+title: "[Bug]: "
+labels:
+  - "type: bug"
+  - "status: needs-triage"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never attach personal `.goodnotes` files, private handwriting datasets, `.env` files, or session cookies.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Release tag or commit SHA.
+      placeholder: v0.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python/PyTorch/Docker version, CPU or GPU model, browser (e.g. iPad Safari / Chrome).
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy confirmation
+      options:
+        - label: I removed all credentials, session tokens, and personal handwriting data.
+          required: true

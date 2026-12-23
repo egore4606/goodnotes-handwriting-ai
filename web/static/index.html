@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>GoodNotes Handwriting AI — Studio</title>
+  <link rel="stylesheet" href="/static/style.css?v=4" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Frosted-Glass Studio Sidebar -->
+    <aside class="sidebar">
+      <header class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+            <path d="m15 5 4 4"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Handwriting AI</h1>
+          <span class="brand-sub">GoodNotes 6 A4 Studio</span>
+        </div>
+        <span id="deviceBadge" class="badge badge-neutral" title="Статус сервера">Загрузка…</span>
+      </header>
+
+      <div class="sidebar-scroll">
+        <!-- Mode Switcher -->
+        <section class="panel">
+          <div class="field-head">
+            <label>Режим генерации</label>
+            <span class="hint" title="Прямой эфир: штрихи рисуются в реальном времени. Качество (CTC): генерирует 8–16 вариантов с multi-bias и отбирает лучший нейросетью BiGRU-CTC.">?</span>
+          </div>
+          <div class="segmented" id="modeControl" role="group" aria-label="Режим генерации">
+            <button type="button" class="seg-btn" data-mode="live">
+              <span class="dot-live"></span> Прямой эфир
+            </button>
+            <button type="button" class="seg-btn active" data-mode="hq">
+              ✦ Качество (CTC)
+            </button>
+          </div>
+        </section>
+
+        <!-- Checkpoint Selector -->
+        <section class="panel">
+          <div class="field-head">
+            <label for="checkpointSelect">Модель (Checkpoint)</label>
+            <span id="ckptBadge" class="pill-mini">auto</span>
+          </div>
+          <div class="select-wrap">
+            <select id="checkpointSelect" title="Выберите обученный чекпоинт из checkpoints/">
+              <option value="">Загрузка моделей…</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- Header & Date Toggle -->
+        <section class="panel">
+          <label class="toggle-row" title="Добавить заголовок слева и дату справа на первую линейку 1-й страницы A4">
+            <input type="checkbox" id="includeHeader" checked />
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            <span class="toggle-label">Заголовок и дата на 1-й строке</span>
+          </label>
+          <div id="headerFields" class="header-fields">
+            <input type="text" id="titleInput" placeholder="Заголовок страницы" value="Digitalisierung und Schule im Wandel" />
+            <input type="text" id="dateInput" placeholder="Дата (справа)" value="18.12.2026" />
+          </div>
+        </section>
+
+        <!-- Multi-line Text Input -->
+        <section class="panel">
+          <div class="field-head">
+            <label for="textInput">Текст документа</label>
+            <div class="preset-chips">
+              <button type="button" class="chip" data-preset="de_en" title="Немецкий + английский пример">DE + EN</button>
+              <button type="button" class="chip" data-preset="de_short" title="Короткая заметка на немецком">Короткий</button>
+              <button type="button" class="chip" data-preset="en_note" title="Английская заметка">English</button>
+              <button type="button" class="chip" data-preset="multipage" title="Длинный многостраничный документ (2 стр. A4)">2 стр.</button>
+            </div>
+          </div>
+          <textarea
+            id="textInput"
+            rows="7"
+            spellcheck="false"
+            placeholder="Введите текст любой длины (автоматическая разбивка на страницы A4)…"
+          ></textarea>
+          <div class="textarea-meta">
+            <span id="charCount">0 симв.</span>
+            <span id="estLines">~0 строк · 1 стр. A4</span>
+          </div>
+        </section>
+
+        <!-- Fine-Tuning Sliders & Style Controls -->
+        <section class="panel sliders-panel">
+          <div class="panel-title">Настройка почерка и пера</div>
+
+          <div class="slider-group" title="Выше = аккуратнее и ровнее, ниже = более живой и свободный почерк">
+            <div class="slider-head">
+              <label for="biasSlider">Аккуратность (Bias)</label>
+              <div class="preset-chips" id="neatnessPresets">
+                <button type="button" class="chip" data-bias="0.98">Живой</button>
+                <button type="button" class="chip active" data-bias="1.18">Баланс</button>
+                <button type="button" class="chip" data-bias="1.36">Строгий</button>
+                <span id="biasVal" class="val-num">1.18</span>
+              </div>
+            </div>
+            <input type="range" id="biasSlider" min="0.80" max="1.60" step="0.02" value="1.18" />
+          </div>
+
+          <div class="slider-group" title="Горизонтальная плотность букв: меньше = компактнее">
+            <div class="slider-head">
+              <label for="compactSlider">Плотность букв</label>
+              <span id="compactVal" class="val-num">0.90</span>
+            </div>
+            <input type="range" id="compactSlider" min="0.75" max="1.15" step="0.01" value="0.90" />
+          </div>
+
+          <div class="slider-group" title="Целевая высота строчных букв на линейке A4">
+            <div class="slider-head">
+              <label for="lineHeightSlider">Высота строки</label>
+              <span id="lineHeightVal" class="val-num">23.5 px</span>
+            </div>
+            <input type="range" id="lineHeightSlider" min="20" max="28" step="0.5" value="23.5" />
+          </div>
+
+          <div class="slider-group" title="Толщина стержня Apple Pencil (меняется мгновенно без перегенерации)">
+            <div class="slider-head">
+              <label for="penWidthSlider">Толщина пера</label>
+              <span id="penWidthVal" class="val-num">3.35 px</span>
+            </div>
+            <input type="range" id="penWidthSlider" min="2.5" max="4.5" step="0.05" value="3.35" />
+          </div>
+
+          <!-- Style Prime & HQ Candidates -->
+          <div class="slider-group" title="Образец почерка (Style Prime), на который ориентируется модель перед каждой строкой">
+            <div class="slider-head">
+              <label for="primeFamilySelect">Стиль-образец (Prime)</label>
+              <span class="hint" title="Автоматически подбирает оптимальный образец для немецкого, английского, цен/дат или цитат">?</span>
+            </div>
+            <select id="primeFamilySelect">
+              <option value="auto" selected>Авто (умный роутер)</option>
+              <option value="de">Немецкий (DE)</option>
+              <option value="en">Английский (EN)</option>
+              <option value="numeric">Цифры и цены</option>
+              <option value="reference">Цитаты и скобки</option>
+              <option value="none">Без прайма</option>
+            </select>
+          </div>
+
+          <div class="slider-group" id="hqOptionsBlock" title="Сколько вариантов генерировать на GPU за 1 проход в режиме Качество (цены и цитаты автоматически усиливаются до ×16)">
+            <div class="slider-head">
+              <label>Кандидаты HQ (CTC)</label>
+              <label class="mini-check" title="Смешивает несколько температур аккуратности в одном GPU-батче для лучшего отбора CTC">
+                <input type="checkbox" id="multiBiasToggle" checked />
+                <span>Multi-Bias</span>
+              </label>
+            </div>
+            <div class="segmented segmented-sm" id="numCandsControl">
+              <button type="button" class="seg-btn" data-cands="8">×8 Быстро</button>
+              <button type="button" class="seg-btn active" data-cands="12">×12 Оптим.</button>
+              <button type="button" class="seg-btn" data-cands="16">×16 Макс.</button>
+            </div>
+          </div>
+
+          <!-- Ink Swatches + Seed -->
+          <div class="inline-row">
+            <div class="swatch-block">
+              <label>Чернила</label>
+              <div class="swatches" id="inkSwatches">
+                <button type="button" class="swatch active" data-color="#1E1B1B" style="--sw:#1E1B1B" title="Графит (#1E1B1B)"></button>
+                <button type="button" class="swatch" data-color="#163366" style="--sw:#163366" title="Тёмно-синий (#163366)"></button>
+                <button type="button" class="swatch" data-color="#0A0A0A" style="--sw:#0A0A0A" title="Глубокий чёрный (#0A0A0A)"></button>
+              </div>
+            </div>
+            <div class="seed-block">
+              <label for="seedInput">Seed</label>
+              <div class="seed-input-wrap">
+                <input type="number" id="seedInput" value="2026" min="0" max="999999" />
+                <button type="button" id="randomSeedBtn" class="icon-btn-sm" title="Случайный Seed">🎲</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Animation Speed -->
+          <div class="slider-group">
+            <div class="field-head">
+              <label>Скорость анимации</label>
+            </div>
+            <div class="segmented segmented-sm" id="speedControl">
+              <button type="button" class="seg-btn" data-speed="instant">Мгновенно</button>
+              <button type="button" class="seg-btn" data-speed="fast">Быстро</button>
+              <button type="button" class="seg-btn active" data-speed="pencil">Apple Pencil</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Sticky Primary Action Footer -->
+      <div class="sidebar-footer">
+        <button type="button" id="generateBtn" class="btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+          <span>Сгенерировать</span>
+        </button>
+        <button type="button" id="stopBtn" class="btn-danger hidden">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="6" width="12" height="12" rx="2"/>
+          </svg>
+          <span>Остановить</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Right A4 Studio Stage -->
+    <main class="stage">
+      <!-- Floating Top Toolbar -->
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <button type="button" id="zoomOutBtn" class="tool-btn" title="Уменьшить">−</button>
+          <span id="zoomLabel" class="zoom-label">Fit</span>
+          <button type="button" id="zoomInBtn" class="tool-btn" title="Увеличить">+</button>
+          <button type="button" id="zoomFitBtn" class="tool-btn" title="По размеру окна">Fit</button>
+          <div id="pageNav" class="page-nav hidden" title="Переключение страниц A4">
+            <button type="button" id="prevPageBtn" class="tool-btn page-btn" title="Предыдущая страница">‹</button>
+            <span id="pageLabel" class="page-label">Стр. 1 / 1</span>
+            <button type="button" id="nextPageBtn" class="tool-btn page-btn" title="Следующая страница">›</button>
+          </div>
+        </div>
+
+        <!-- Live Progress Pill -->
+        <div id="statusPill" class="status-pill idle">
+          <span class="status-dot"></span>
+          <span id="statusText">Готов к генерации</span>
+          <span id="statusMetrics" class="status-metrics"></span>
+        </div>
+
+        <div class="toolbar-group">
+          <button type="button" id="replayBtn" class="tool-btn" disabled title="Повторить плавную анимацию письма">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+              <path d="M3 3v5h5"/>
+            </svg>
+            <span>Повторить</span>
+          </button>
+          <button type="button" id="downloadPngBtn" class="tool-btn" disabled title="Скачать текущую страницу A4 в высоком разрешении PNG">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>PNG</span>
+          </button>
+          <button type="button" id="exportGnBtn" class="tool-btn tool-btn-accent" disabled title="Скачать нативный многостраничный файл GoodNotes 6 (.goodnotes)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <path d="M12 18v-6"/>
+              <path d="m9 15 3 3 3-3"/>
+            </svg>
+            <span>.goodnotes</span>
+          </button>
+          <button type="button" id="logoutBtn" class="tool-btn hidden" title="Выйти из аккаунта">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+            <span>Выйти</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollable Paper Canvas Viewport -->
+      <div class="paper-viewport" id="paperViewport">
+        <div class="paper-frame" id="paperFrame">
+          <canvas id="a4Canvas"></canvas>
+          <!-- Interactive Single-Line Regenerate Floating Action Pill -->
+          <button type="button" id="lineRegenPill" class="line-regen-pill hidden" title="Перегенерировать только эту строку с новым вариантом">
+            <span class="regen-spin">↻</span>
+            <span id="lineRegenText">Переписать строку</span>
+          </button>
+          <div id="emptyOverlay" class="empty-overlay">
+            <div class="empty-card">
+              <div class="empty-icon">✍️</div>
+              <p class="empty-title">Лист GoodNotes 6 A4 Wide-Ruled</p>
+              <p class="empty-desc">Нажмите <strong>«Сгенерировать»</strong> слева — поддерживаются многостраничные конспекты и перегенерация любой строки по клику.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast Notification -->
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+    </main>
+  </div>
+
+  <script src="/static/app.js?v=4"></script>
+</body>
+</html>

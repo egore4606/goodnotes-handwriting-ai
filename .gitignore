@@ -1,0 +1,26 @@
+.venv/
+venv/
+.cache/
+.tmp/
+runtime-tmp/
+__pycache__/
+*.pyc
+*.log
+*.zip
+.DS_Store
+.env
+*.env
+!.env.example
+
+# Generated outputs & personal handwriting data (NEVER commit personal notes or samples!)
+outputs/
+data/raw/
+data/raw_archive/
+data/preview/
+data/line_sheets/
+data/*.json
+*.goodnotes
+checkpoints/style_primes.json
+checkpoints/**/samples/
+checkpoints/**/epoch_*/
+checkpoints/**/history.json

@@ -1,0 +1,21 @@
+services:
+  handwriting-ai:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: goodnotes-handwriting-ai
+    restart: unless-stopped
+    mem_limit: 1536m
+    cpus: "2.0"
+    ports:
+      - "${HOST_BIND:-127.0.0.1}:${HOST_PORT:-7860}:7860"
+    volumes:
+      - ./checkpoints:/app/checkpoints:ro
+      - ./runtime-tmp:/app/.tmp
+    environment:
+      - WEB_AUTH_USER=${WEB_AUTH_USER:-}
+      - WEB_AUTH_PASS_HASH=${WEB_AUTH_PASS_HASH:-}
+      - WEB_AUTH_SECRET=${WEB_AUTH_SECRET:-}
+      - OMP_NUM_THREADS=${OMP_NUM_THREADS:-2}
+      - MKL_NUM_THREADS=${MKL_NUM_THREADS:-2}
+      - OPENBLAS_NUM_THREADS=${OPENBLAS_NUM_THREADS:-2}
